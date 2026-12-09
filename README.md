@@ -17,7 +17,7 @@ Create a production build with `npm run build`; serve the generated `dist/` dire
 
 - Brand details, navigation, service cards, published projects, technology groups, work history, and process steps: `src/data/site.js`.
 - English and Arabic locale scaffolding: `src/i18n/en.js` and `src/i18n/ar.js`. Arabic is intentionally disabled until reviewed Arabic copy is supplied.
-- Portrait, favicon, robots instructions, sitemap, and the Farah Store project screenshot: `public/`.
+- Portrait, résumé PDF, favicon, robots instructions, sitemap, and the Farah Store project screenshot: `public/`.
 
 The portfolio currently publishes the confirmed Farah Store WordPress/WooCommerce client e-commerce implementation, with a screenshot captured from its live storefront and a link to the current site. AI experiment cards are intentionally unpublished until working implementations and their verified capabilities are available.
 
