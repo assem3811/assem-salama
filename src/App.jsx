@@ -1,10 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
+import emailjs from '@emailjs/browser';
 import Icon from './components/Icon.jsx';
 import { ar } from './i18n/ar.js';
 import { en } from './i18n/en.js';
 import { brand, experience, inquiryServices, navigation, processSteps, projects, services, technologyGroups } from './data/site.js';
 
 const contactSubject = 'Project inquiry for 3asemTech';
+// Fill these values from your EmailJS dashboard before enabling delivery.
+const EMAILJS_CONFIG = {
+  serviceId: 'service_yytlwfr',
+  templateId: 'template_8m05x28',
+  publicKey: '9VI1vwXpegDJqxTt-',
+};
 
 function Wordmark() {
   return <a className="brand" href="#home" aria-label="3asemTech home"><span className="brand-mark">3<span>T</span></span><span className="brand-name">3asem<span>Tech</span></span></a>;
@@ -116,28 +123,63 @@ function Education() {
 }
 
 function Contact() {
-  const [inquiry, setInquiry] = useState(null);
+  const [isSending, setIsSending] = useState(false);
+  const [isSent, setIsSent] = useState(false);
   const [error, setError] = useState('');
-  const [preparing, setPreparing] = useState(false);
   const [serviceFromHash, setServiceFromHash] = useState('');
   useEffect(() => {
     const syncService = event => { if (event.detail) setServiceFromHash(event.detail); };
     window.addEventListener('3asemtech:service', syncService); return () => window.removeEventListener('3asemtech:service', syncService);
   }, []);
-  const handleSubmit = event => {
-    event.preventDefault(); setError('');
+  const handleSubmit = async event => {
+    event.preventDefault();
+    setError('');
+    setIsSent(false);
+    const form = event.currentTarget;
     const data = new FormData(event.currentTarget);
+    // Silent honeypot: bots that fill this field are ignored.
     if (data.get('website')) return;
-    const email = String(data.get('email') || '').trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError('Enter a valid email address so I can reply.'); return; }
-    const lines = [
-      `Name: ${data.get('name')}`, `Email: ${email}`, `Company: ${data.get('company') || 'Not provided'}`,
-      `Service: ${data.get('service')}`, `Budget: ${data.get('budget') || 'Not provided'}`, '',
-      'Project details:', String(data.get('message') || ''),
-    ];
-    const mailto = `mailto:${brand.email}?subject=${encodeURIComponent(contactSubject)}&body=${encodeURIComponent(lines.join('\n'))}`;
-    setPreparing(true);
-    window.setTimeout(() => { setInquiry(mailto); setPreparing(false); }, 180);
+    const templateParams = {
+      name: String(data.get('name') || '').trim(),
+      email: String(data.get('email') || '').trim(),
+      company: String(data.get('company') || '').trim() || 'Not provided',
+      service: String(data.get('service') || ''),
+      budget: String(data.get('budget') || '').trim() || 'Not provided',
+      message: String(data.get('message') || '').trim(),
+      subject: contactSubject,
+      reply_to: String(data.get('email') || '').trim(),
+    };
+
+    if (!templateParams.name || !templateParams.email || !templateParams.service || !templateParams.message) {
+      setError('Please complete all required fields.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(templateParams.email)) {
+      setError('Enter a valid email address so I can reply.');
+      return;
+    }
+    if (Object.values(EMAILJS_CONFIG).some(value => value.startsWith('YOUR_'))) {
+      setError('Email delivery is not configured yet. Please email me directly or add the EmailJS IDs in src/App.jsx.');
+      return;
+    }
+
+    setIsSending(true);
+    try {
+      await emailjs.send(
+        EMAILJS_CONFIG.serviceId,
+        EMAILJS_CONFIG.templateId,
+        templateParams,
+        { publicKey: EMAILJS_CONFIG.publicKey },
+      );
+      setIsSent(true);
+      form.reset();
+      setServiceFromHash('');
+    } catch (sendError) {
+      console.error('EmailJS failed to send the project inquiry:', sendError);
+      setError('Your message could not be sent. Please try again or email me directly.');
+    } finally {
+      setIsSending(false);
+    }
   };
   return <section className="section contact-section scroll-reveal" id="contact"><div className="container contact-layout"><div className="contact-intro"><span className="section-index">07 <i/> CONTACT</span><h2>Let’s build something<br/><span>that makes a difference.</span></h2><p>Have an idea, a business challenge, or an existing process that needs improvement? Let’s discuss how software engineering, intelligent automation, and AI can help turn your vision into a practical solution.</p><div className="contact-direct"><span className="direct-icon"><Icon name="mail" size={17}/></span><span><small>DIRECT EMAIL</small><a href={`mailto:${brand.email}`}>{brand.email} <Icon name="arrow" size={13}/></a></span></div>{brand.whatsappNumber && <a className="whatsapp-link" href={`https://wa.me/${brand.whatsappNumber}`} target="_blank" rel="noreferrer">Continue on WhatsApp <Icon name="arrow" size={14}/></a>}</div>
       <form className="contact-form" onSubmit={handleSubmit}>
@@ -148,8 +190,9 @@ function Contact() {
         <label>Project Budget <span className="optional">OPTIONAL</span><select name="budget" defaultValue=""><option value="">Prefer not to say</option><option>Under $1,000 USD</option><option>$1,000–$5,000 USD</option><option>$5,000–$15,000 USD</option><option>$15,000+ USD</option></select></label>
         <label>Project Description *<textarea name="message" placeholder="What are you looking to build or improve?" rows="4" required minLength="12" maxLength="4000"/></label>
         {error && <p className="form-message form-error" role="alert">{error}</p>}
-        {inquiry && <div className="form-message form-info" role="status"><p>{en.contact.draftNotice}</p><a className="button button-primary" href={inquiry}>Open email draft <Icon name="arrow" size={14}/></a><button className="text-link reset-inquiry" type="button" onClick={() => setInquiry(null)}>Edit inquiry</button></div>}
-        {!inquiry && <><button className="button button-primary submit-button" type="submit" disabled={preparing}>{preparing ? 'Preparing email draft…' : <>{en.cta.sendInquiry} <Icon name="arrowRight" size={15}/></>}</button><p className="form-note">This opens a draft in your email app; you’ll review and send it there.</p></>}
+        {isSent && <p className="form-message form-info" role="status">Thanks — your inquiry was sent. I’ll get back to you soon.</p>}
+        <button className="button button-primary submit-button" type="submit" disabled={isSending}>{isSending ? 'Sending…' : <>{en.cta.sendInquiry} <Icon name="arrowRight" size={15}/></>}</button>
+        <p className="form-note">Add your EmailJS service ID, template ID, and public key to enable delivery.</p>
       </form>
     </div></section>;
 }

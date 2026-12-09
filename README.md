@@ -26,5 +26,5 @@ The portfolio currently publishes the confirmed Farah Store WordPress/WooCommerc
 1. Replace `YOUR-DOMAIN-HERE` in `public/sitemap.xml` and add the real sitemap URL to `public/robots.txt`.
 2. Add an Open Graph image and the absolute canonical URL when the final domain is known.
 3. Set `whatsappNumber` in `src/data/site.js` to a WhatsApp number in international digits-only format if you want that link shown.
-4. The contact form validates fields and prepares a `mailto:` draft for `assem.salama@icloud.com`. It does not submit to or store data on a server. Connect a form provider or backend before changing the UI to promise direct submission.
+4. Configure EmailJS in the `EMAILJS_CONFIG` object near the top of `src/App.jsx`: add your service ID, template ID, and public key. The template should use `name`, `email`, `company`, `service`, `budget`, `message`, `subject`, and `reply_to` variables. The form reports a sent state only after EmailJS resolves successfully. Only use the EmailJS public key in frontend code; never put a private key there.
 5. Keep the project list and technology groups limited to work and skills you are comfortable making public.
